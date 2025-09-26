@@ -1,0 +1,1780 @@
+<!DOCTYPE html> 
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>마주봄 플래너</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  
+  <!-- PWA 설정 -->
+  <meta name="theme-color" content="#3b82f6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="마주봄 플래너">
+  
+  <!-- 아이콘 설정 -->
+  <link rel="icon" type="image/png" sizes="32x32" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🌱</text></svg>">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%233b82f6' rx='20'/><text x='50' y='70' font-size='60' text-anchor='middle' fill='white'>🌱</text></svg>">
+  
+  <!-- 매니페스트 -->
+  <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22마주봄%20플래너%22,%22short_name%22:%22마주봄%22,%22description%22:%22질문과%20기록,%20루틴을%20통한%20성장%20가이드%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%23f8fafc%22,%22theme_color%22:%22%233b82f6%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' fill='%233b82f6' rx='40'/><text x='96' y='130' font-size='100' text-anchor='middle' fill='white'>🌱</text></svg>%22,%22sizes%22:%22192x192%22,%22type%22:%22image/svg+xml%22},{%22src%22:%22data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%233b82f6' rx='100'/><text x='256' y='350' font-size='280' text-anchor='middle' fill='white'>🌱</text></svg>%22,%22sizes%22:%22512x512%22,%22type%22:%22image/svg+xml%22}]}">
+
+  <style>
+    * { box-sizing: border-box; }
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', '맑은 고딕', sans-serif; 
+      margin:0; padding:8px; background:#f8fafc; color:#1e293b; font-size:16px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    
+    .wrap { max-width: 1000px; margin:auto; }
+    
+    .tabs { 
+      display:flex; gap:4px; margin-bottom:12px; overflow-x: auto; 
+      padding-bottom: 4px; -webkit-overflow-scrolling: touch;
+    }
+    .tabs button { 
+      flex: 0 0 auto; min-width: 60px; padding: 12px 16px; border:none; 
+      border-radius:12px; cursor:pointer; background:#e2e8f0; 
+      font-weight:600; font-size:14px; white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .tabs button.active { background:#3b82f6; color:#fff; }
+    .tabs button:hover { transform: translateY(-1px); }
+
+    .card { 
+      background:#fff; border-radius:16px; padding:16px; margin-bottom:12px; 
+      box-shadow:0 1px 3px rgba(0,0,0,0.1); border: 1px solid #f1f5f9;
+    }
+    
+    /* 새로운 그리드 스타일 (일간탭 루틴용) */
+    .routine-grid { 
+      display: grid; 
+      grid-template-columns: 1fr 1fr; 
+      gap: 12px; 
+    }
+    
+    .routine-card {
+      background:#fff; border-radius:12px; padding:12px; 
+      box-shadow:0 1px 3px rgba(0,0,0,0.1); border: 1px solid #f1f5f9;
+    }
+    
+    .routine-card h4 {
+      margin: 0 0 4px 0; font-size: 16px; font-weight: 600;
+    }
+    
+    .routine-levels {
+      font-size: 11px; color: #6b7280; margin-bottom: 8px;
+      line-height: 1.3;
+    }
+    
+    .btn-row { 
+      display: grid; 
+      grid-template-columns: repeat(2, 1fr); 
+      gap: 4px; 
+    }
+    
+    .btn-row button { 
+      border: none; border-radius: 6px; padding: 8px 4px; 
+      font-size: 11px; font-weight: 600; cursor: pointer; 
+      background: #e5e7eb; color: #374151; transition: 0.2s;
+      min-height: 32px;
+    }
+    
+    .btn-row button:active { transform: scale(0.95); }
+    
+    .active-min { background:#10b981 !important; color:#fff !important; }
+    .active-more { background:#f59e0b !important; color:#fff !important; }
+    .active-max { background:#ef4444 !important; color:#fff !important; }
+    .active-skip { background:#6b7280 !important; color:#fff !important; }
+    
+    /* 기존 스타일들 (다른 탭용) */
+    .circle-btn {
+      min-width:44px; height:44px; border:none; border-radius:12px; cursor:pointer;
+      font-weight:600; font-size:12px; margin:2px;
+      touch-action: manipulation;
+    }
+    .circle-btn:active { transform: scale(0.95); }
+    
+    .goal-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white; border-radius: 16px; padding: 20px; margin-bottom: 12px;
+    }
+    .goal-card.short-term { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+    .goal-card.long-term { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+    .goal-card.weekly { background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); }
+    .goal-card.monthly { background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%); }
+    
+    .goal-type-btn {
+      flex: 1; min-width: 120px; padding: 12px; border: 2px solid #e5e7eb; border-radius: 12px;
+      background: white; cursor: pointer; text-align: center; font-size: 12px;
+      line-height: 1.2;
+    }
+    .goal-type-btn.active {
+      border-color: #3b82f6; background: #eff6ff;
+    }
+
+    .progress-container {
+      background: #f1f5f9; border-radius: 20px; height: 24px; margin: 8px 0;
+      overflow: hidden; position: relative;
+    }
+    .progress-bar {
+      height: 100%; border-radius: 20px; transition: width 0.5s ease;
+      background: linear-gradient(90deg, #10b981, #3b82f6);
+      position: relative;
+    }
+    .progress-text {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      font-size: 12px; font-weight: 600; color: #1e293b; z-index: 10;
+    }
+
+    textarea { 
+      width:100%; border-radius:12px; border:1px solid #d1d5db; 
+      padding:12px; margin-top:8px; min-height:240px; font-size:16px; 
+      resize: vertical; font-family: inherit;
+      -webkit-appearance: none;
+    }
+    textarea:focus { border-color: #3b82f6; outline: none; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+    
+    input { 
+      padding:10px 12px; border:1px solid #d1d5db; border-radius:8px; 
+      width:100%; font-size:16px; -webkit-appearance: none;
+    }
+    input:focus { border-color: #3b82f6; outline: none; }
+
+    table { 
+      width:100%; border-collapse: collapse; background:#fff; 
+      border-radius:12px; overflow:hidden; margin-bottom:12px; font-size:14px; 
+    }
+    th, td { border:1px solid #f1f5f9; padding:8px; text-align:center; }
+    th { background:#f8fafc; font-weight: 600; }
+    
+    .nav { 
+      display:flex; justify-content:space-between; align-items:center; 
+      margin-bottom:16px; font-size:18px; font-weight: 600;
+    }
+    .nav button { 
+      border:none; background:#e2e8f0; border-radius:10px; 
+      padding:8px 16px; cursor:pointer; font-size:16px;
+      min-width: 44px; height: 44px;
+    }
+    .nav h3 { margin: 0; font-size: 18px; color: #1e293b; }
+
+    .table-container { overflow-x:auto; -webkit-overflow-scrolling: touch; }
+    tr.dragging { opacity:0.6; background:#e0f2fe; }
+    
+    .data-controls { 
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; 
+      margin-bottom: 16px;
+    }
+    .data-controls button {
+      padding: 12px; border: none; border-radius: 12px; cursor:pointer; 
+      font-size: 14px; background: #6b7280; color: white; font-weight: 600;
+      min-height: 44px;
+    }
+    .data-controls button:hover { background: #4b5563; }
+    
+    .save-status {
+      color: #10b981; font-size: 12px; margin-left: 8px;
+      padding: 4px 8px; background: rgba(16, 185, 129, 0.1); 
+      border-radius: 6px;
+    }
+
+    .question-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white; border-radius: 16px; padding: 20px; margin-bottom: 12px;
+      position: relative; overflow: hidden;
+    }
+    .question-card::before {
+      content: ''; position: absolute; top: -50%; right: -50%;
+      width: 100px; height: 100px; background: rgba(255,255,255,0.1);
+      border-radius: 50%; 
+    }
+    .question-close {
+      position: absolute; top: 12px; right: 16px; background: rgba(255,255,255,0.2);
+      border: none; color: white; width: 28px; height: 28px; border-radius: 50%;
+      cursor: pointer; font-size: 16px;
+    }
+    .question-text { 
+      font-size: 16px; line-height: 1.5; margin-bottom: 12px; 
+      padding-right: 40px; position: relative; z-index: 1;
+    }
+    .question-answer {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 8px; padding: 12px; color: white; width: 100%;
+      font-size: 15px; resize: vertical; min-height: 80px;
+    }
+    .question-answer::placeholder { color: rgba(255,255,255,0.7); }
+
+    /* PC에서 적절 너비로 제한 */
+    @media (min-width: 1200px) {
+      body { padding: 20px; }
+      .wrap { max-width: 1200px; width: 100%; }
+    }
+    
+    @media (max-width: 768px) {
+      body { padding: 4px; font-size: 15px; }
+      .wrap { padding: 0 4px; }
+      
+      .card { padding: 12px; margin-bottom: 8px; }
+      .routine-card { padding: 10px; }
+      
+      .circle-btn { 
+        min-width: 16px; height: 16px; font-size: 6px; margin: 0px;
+        padding: 0px;
+      }
+      
+      .routine-item { 
+        flex-direction: column; align-items: stretch !important; gap: 8px;
+      }
+      .routine-buttons { justify-content: center !important; }
+      
+      .nav h3 { font-size: 16px; }
+      .nav button { padding: 6px 12px; font-size: 14px; }
+      
+      textarea { min-height: 240px; font-size: 16px; }
+      
+      .data-controls { grid-template-columns: 1fr; }
+      
+      .tabs { margin-bottom: 8px; }
+      .tabs button { padding: 10px 12px; font-size: 13px; }
+      
+      .goal-type-btn { min-width: auto; }
+      
+      /* 모바일에서 루틴 그리드 조정 */
+      .routine-levels { font-size: 10px; }
+      .btn-row button { 
+        font-size: 10px; 
+        padding: 6px 2px; 
+        min-height: 28px; 
+      }
+      .routine-card h4 { font-size: 14px; }
+      
+      /* 모바일에서 통계 주요지표 크기 축소 */
+      .card h4 + div[style*="grid-template-columns"] {
+        gap: 8px !important;
+      }
+      .card h4 + div[style*="grid-template-columns"] > div {
+        padding: 8px !important;
+      }
+      .card h4 + div[style*="grid-template-columns"] > div > div:first-child {
+        font-size: 16px !important;
+      }
+      .card h4 + div[style*="grid-template-columns"] > div > div:last-child {
+        font-size: 10px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="tabs">
+      <button onclick="setView('day')" id="tab-day" class="active">일간</button>
+      <button onclick="setView('week')" id="tab-week">주간</button>
+      <button onclick="setView('month')" id="tab-month">월간</button>
+      <button onclick="setView('goals')" id="tab-goals">목표</button>
+      <button onclick="setView('diary')" id="tab-diary">일기</button>
+      <button onclick="setView('gratitude')" id="tab-gratitude">감사일기</button>
+      <button onclick="setView('questions')" id="tab-questions">질문</button>
+      <button onclick="setView('stats')" id="tab-stats">통계</button>
+      <button onclick="setView('routine')" id="tab-routine">루틴</button>
+      <button onclick="setView('settings')" id="tab-settings">설정</button>
+    </div>
+    <section id="view"></section>
+  </main>
+
+  <script>
+    const APP_VERSION = '2.5-' + Date.now();
+    const STORAGE_KEY = 'majubomApp_v25';
+    let currentDay = todayKey();
+
+    let state = {
+      categories: [
+        {title:"읽기",min:"독서 5분",more:"독서 15분",max:"독서 30분"},
+        {title:"쓰기",min:"일기 1줄",more:"필사·에세이",max:"블로그 포스팅"},
+        {title:"운동",min:"스트레칭 5분",more:"런닝 15분",max:"헬스 30분"},
+        {title:"자세",min:"어깨 펴기",more:"스트레칭",max:"자세 교정"},
+        {title:"명상",min:"호흡 1분",more:"명상 5분",max:"명상 15분"},
+        {title:"정리",min:"책상 정리",more:"방 정리",max:"집 전체 정리"},
+        {title:"학습",min:"단어 5개",more:"강의 1개",max:"프로젝트"},
+        {title:"소통",min:"안부 인사",more:"깊은 대화",max:"새로운 인연"},
+        {title:"창작",min:"아이디어 메모",more:"스케치·글쓰기",max:"작품 완성"},
+        {title:"휴식",min:"차 한 잔",more:"산책 10분",max:"취미 활동"}
+      ],
+      days: {}, weekMemo: {}, monthMemo: {}, diaries: {}, gratitudeDiaries: {},
+      questions: {}, questionClosed: {}, goals: []
+    };
+
+    // 유틸리티 함수들
+    function sanitizeInput(input) {
+      if (typeof input !== 'string') return '';
+      return input.replace(/[<>&"']/g, function(match) {
+        const htmlEntities = {
+          '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#x27;'
+        };
+        return htmlEntities[match];
+      });
+    }
+
+    function isValidDateString(dateStr) {
+      const regex = /^\d{4}-\d{2}-\d{2}$/;
+      if (!regex.test(dateStr)) return false;
+      const date = new Date(dateStr);
+      return date instanceof Date && !isNaN(date) && date.toISOString().slice(0, 10) === dateStr;
+    }
+
+    function validateCategory(category) {
+      return state.categories.some(c => c.title === category);
+    }
+
+    function validateState(stateValue) {
+      return ['MIN', 'MORE', 'MAX', 'SKIP'].includes(stateValue);
+    }
+
+    function todayKey(d = new Date()) {
+      return new Date(d).toLocaleDateString('en-CA', {timeZone: 'Asia/Seoul'});
+    }
+
+    function shiftDate(dstr, diff) {
+      if (!isValidDateString(dstr)) return todayKey();
+      let d = new Date(dstr);
+      d.setDate(d.getDate() + diff);
+      return todayKey(d);
+    }
+
+    function formatDate(dateStr) {
+      if (!isValidDateString(dateStr)) return '';
+      const d = new Date(dateStr);
+      const year = d.getFullYear();
+      const month = d.getMonth() + 1;
+      const date = d.getDate();
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      const dayName = days[d.getDay()];
+      return year + '년 ' + month + '월 ' + date + '일 (' + dayName + ')';
+    }
+
+    function formatDateShort(dateStr) {
+      if (!isValidDateString(dateStr)) return '';
+      const d = new Date(dateStr);
+      const month = d.getMonth() + 1;
+      const date = d.getDate();
+      return month + '월 ' + date + '일';
+    }
+
+    function getWeekStart(dateStr) {
+      if (!isValidDateString(dateStr)) return todayKey();
+      const d = new Date(dateStr);
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return todayKey(d);
+    }
+
+    function getWeekEnd(weekStart) {
+      if (!isValidDateString(weekStart)) return todayKey();
+      const d = new Date(weekStart);
+      d.setDate(d.getDate() + 6);
+      return todayKey(d);
+    }
+
+    function getNextState(currentState) {
+      const stateOrder = ['SKIP', 'MIN', 'MORE', 'MAX'];
+      const currentIndex = stateOrder.indexOf(currentState);
+      return stateOrder[(currentIndex + 1) % stateOrder.length];
+    }
+
+    function calculateMonthlyAverage() {
+      const today = todayKey();
+      let totalRate = 0;
+      let count = 0;
+      
+      for (let i = 0; i < 7; i++) {
+        const date = shiftDate(today, -i);
+        if (state.days[date]) {
+          totalRate += getCompletionRate(date);
+          count++;
+        }
+      }
+      
+      return count > 0 ? Math.round(totalRate / count) : 0;
+    }
+
+    // 질문 관련
+    const QUESTIONS = [
+      "지금 이 순간 나는 어떤 감정을 느끼고 있으며, 그 이유는 무엇일까요?",
+      "내가 진정으로 중요하게 생각하는 가치는 무엇이며, 오늘 그것을 어떻게 실천했나요?",
+      "오늘 실패했거나 실수한 일에서 무엇을 배울 수 있나요?",
+      "내가 어제보다 조금이라도 성장한 부분은 무엇인가요?",
+      "오늘 누군가에게 진심어린 관심을 보여준 순간이 있었나요?",
+      "지금 이 순간 내 주변에서 아름다운 것 하나는 무엇인가요?",
+      "만약 실패할 가능성이 전혀 없다면 오늘 무엇을 시도해보고 싶나요?",
+      "오늘의 어려움이 나를 더 강하게 만들어줄 교훈은 무엇인가요?",
+      "오늘 나의 몸과 마음에게 가장 필요한 것은 무엇인가요?",
+      "내 삶의 진정한 목적은 무엇이며, 오늘 그 목적에 얼마나 가까워졌나요?"
+    ];
+
+    function getTodayQuestion(date = null) {
+      const today = date || todayKey();
+      if (!isValidDateString(today)) return QUESTIONS[0];
+      const dateObj = new Date(today);
+      const dayOfYear = Math.floor((dateObj - new Date(dateObj.getFullYear(), 0, 0)) / (1000 * 60 * 60 * 24));
+      return QUESTIONS[dayOfYear % QUESTIONS.length];
+    }
+
+    // 데이터 저장/로드
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (error) {
+        console.error('저장 실패:', error);
+      }
+    }
+
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.categories && Array.isArray(parsed.categories) && parsed.categories.length > 0) {
+            state.categories = parsed.categories;
+          }
+          state.days = parsed.days || {};
+          state.weekMemo = parsed.weekMemo || {};
+          state.monthMemo = parsed.monthMemo || {};
+          state.diaries = parsed.diaries || {};
+          state.gratitudeDiaries = parsed.gratitudeDiaries || {};
+          state.questions = parsed.questions || {};
+          state.questionClosed = parsed.questionClosed || {};
+          state.goals = parsed.goals || [];
+        }
+      } catch (error) {
+        console.error('데이터 로드 실패:', error);
+      }
+    }
+
+    function debounce(func, wait) {
+      let timeout;
+      return function(...args) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(this, args), wait);
+      };
+    }
+    const debouncedSave = debounce(saveData, 500);
+
+    function getCompletionRate(dateKey) {
+      if (!isValidDateString(dateKey) || !state.days[dateKey]) return 0;
+      const completed = state.categories.filter(c => 
+        state.days[dateKey][c.title] && state.days[dateKey][c.title] !== "SKIP"
+      ).length;
+      return Math.round((completed / state.categories.length) * 100);
+    }
+
+    // 뷰 관련 함수들
+    function setView(view) {
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      document.getElementById("tab-" + view).classList.add("active");
+      
+      if (view === "day") renderDay(currentDay);
+      else if (view === "week") renderWeek(currentDay);
+      else if (view === "month") renderMonth(currentDay);
+      else if (view === "goals") renderGoals();
+      else if (view === "gratitude") renderGratitudeDiary(currentDay);
+      else if (view === "diary") renderDiary(currentDay);
+      else if (view === "questions") renderQuestionsView(currentDay);
+      else if (view === "stats") renderStats();
+      else if (view === "routine") renderRoutineEditor();
+      else if (view === "settings") renderSettings();
+    }
+
+    function renderDay(dateKey) {
+      if (!isValidDateString(dateKey)) {
+        dateKey = todayKey();
+      }
+      currentDay = dateKey;
+      let box = document.getElementById("view");
+      if (!state.days[dateKey]) state.days[dateKey] = {};
+      
+      state.categories.forEach(c => {
+        if (!state.days[dateKey][c.title]) state.days[dateKey][c.title] = "SKIP";
+      });
+
+      const completionRate = getCompletionRate(dateKey);
+      
+      let html = '<div class="nav">' +
+        '<button onclick="renderDay(shiftDate(\'' + dateKey + '\',-1))">‹</button>' +
+        '<h3>' + formatDate(dateKey) + '</h3>' +
+        '<button onclick="renderDay(shiftDate(\'' + dateKey + '\',1))">›</button>' +
+        '</div>';
+
+      if (dateKey === todayKey() && !state.questionClosed[dateKey]) {
+        const question = getTodayQuestion(dateKey);
+        const answer = state.questions[dateKey] || '';
+        html += '<div class="question-card">' +
+          '<button class="question-close" onclick="closeQuestion(\'' + dateKey + '\')">×</button>' +
+          '<div style="font-weight: 600; margin-bottom: 4px;">💭 오늘의 질문</div>' +
+          '<div class="question-text">' + question + '</div>' +
+          '<textarea class="question-answer" placeholder="자유롭게 답해보세요..." oninput="updateQuestion(\'' + dateKey + '\', this.value)">' + answer + '</textarea>' +
+          '</div>';
+      }
+
+      html += '<div class="card">' +
+        '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">' +
+        '<strong>📊 오늘의 완료율</strong>' +
+        '<span style="font-size: 18px; font-weight: 700; color: #3b82f6;">' + completionRate + '%</span>' +
+        '</div>' +
+        '<div class="progress-container"><div class="progress-bar" style="width: ' + completionRate + '%;"><div class="progress-text">' + completionRate + '%</div></div></div>' +
+        '</div>';
+
+      // 루틴 섹션을 그리드로 변경
+      html += '<div class="routine-grid">';
+      state.categories.forEach(c => {
+        let val = state.days[dateKey][c.title];
+        html += '<div class="routine-card">' +
+          '<h4>' + c.title + '</h4>' +
+          '<div class="routine-levels">Mini: ' + c.min + ' | More: ' + c.more + ' | Max: ' + c.max + '</div>' +
+          '<div class="btn-row">' +
+          '<button class="' + (val==='MIN'?'active-min':'') + '" onclick="setState(\'' + dateKey + '\',\'' + c.title + '\',\'MIN\')">Mini</button>' +
+          '<button class="' + (val==='MORE'?'active-more':'') + '" onclick="setState(\'' + dateKey + '\',\'' + c.title + '\',\'MORE\')">More</button>' +
+          '<button class="' + (val==='MAX'?'active-max':'') + '" onclick="setState(\'' + dateKey + '\',\'' + c.title + '\',\'MAX\')">Max</button>' +
+          '<button class="' + (val==='SKIP'?'active-skip':'') + '" onclick="setState(\'' + dateKey + '\',\'' + c.title + '\',\'SKIP\')">Skip</button>' +
+          '</div>' +
+        '</div>';
+      });
+      html += '</div>';
+
+      let memo = state.days[dateKey].memo || "G : \nP : \nT : \n";
+      html += '<div class="card">' +
+        '<div><strong>📝 일간 회고</strong></div>' +
+        '<textarea oninput="updateMemo(\'' + dateKey + '\', \'daily\', this.value)" placeholder="오늘 하루는 어땠나요?">' + memo + '</textarea>' +
+        '</div>';
+
+      // 최근 일간회고 목록
+      const recentDailyMemos = getRecentDailyMemos(10);
+      
+      if (recentDailyMemos.length > 0) {
+        html += '<div class="card">' +
+          '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">' +
+          '<strong>📚 최근 일간 회고</strong>' +
+          '<span style="font-size: 12px; color: #6b7280;">' + recentDailyMemos.length + '개</span>' +
+          '</div>';
+        
+        recentDailyMemos.forEach(entry => {
+          const isToday = entry.date === dateKey;
+          html += '<div style="border: 1px solid ' + (isToday ? '#3b82f6' : '#e5e7eb') + '; border-radius: 8px; padding: 10px; margin-bottom: 6px; cursor: pointer; ' + (isToday ? 'background: #eff6ff;' : '') + '" onclick="renderDay(\'' + entry.date + '\')">' +
+            '<div style="font-weight: 600; color: #374151; font-size: 13px; margin-bottom: 4px;">' + formatDate(entry.date) + '</div>' +
+            '<div style="color: #6b7280; font-size: 12px; line-height: 1.4; white-space: pre-line;">' + entry.preview + '</div>' +
+            '</div>';
+        });
+        
+        html += '</div>';
+      }
+      
+      box.innerHTML = html;
+    }
+
+    function setState(day, cat, val) {
+      if (!isValidDateString(day) || !validateCategory(cat) || !validateState(val)) {
+        return;
+      }
+      
+      if (!state.days[day]) state.days[day] = {};
+      state.days[day][cat] = val;
+      saveData();
+      renderDay(day);
+    }
+
+    function updateQuestion(dateKey, answer) {
+      if (!isValidDateString(dateKey)) return;
+      state.questions[dateKey] = answer;
+      debouncedSave();
+    }
+
+    function closeQuestion(dateKey) {
+      if (!isValidDateString(dateKey)) return;
+      state.questionClosed[dateKey] = true;
+      saveData();
+      renderDay(dateKey);
+    }
+
+    function updateMemo(key, type, value) {
+      if (type === 'daily') {
+        if (!isValidDateString(key)) return;
+        if (!state.days[key]) state.days[key] = {};
+        state.days[key].memo = value;
+      } else if (type === 'weekly') {
+        state.weekMemo[key] = value;
+      } else if (type === 'monthly') {
+        state.monthMemo[key] = value;
+      }
+      debouncedSave();
+    }
+
+    function getRecentEntries(dataObj, limit) {
+      return Object.keys(dataObj)
+        .filter(date => dataObj[date] && dataObj[date].trim().length > 0)
+        .sort((a, b) => new Date(b) - new Date(a))
+        .slice(0, limit)
+        .map(date => ({
+          date: date,
+          content: dataObj[date]
+        }));
+    }
+
+    function getRecentDailyMemos(limit) {
+      return Object.keys(state.days)
+        .filter(date => state.days[date] && state.days[date].memo && state.days[date].memo.trim().length > 0)
+        .sort((a, b) => new Date(b) - new Date(a))
+        .slice(0, limit)
+        .map(date => ({
+          date: date,
+          content: state.days[date].memo,
+          preview: state.days[date].memo.length > 80 ? state.days[date].memo.substring(0, 80) + '...' : state.days[date].memo
+        }));
+    }
+
+    function getRecentWeeklyMemos(limit) {
+      return Object.keys(state.weekMemo)
+        .filter(weekStart => state.weekMemo[weekStart] && state.weekMemo[weekStart].trim().length > 0)
+        .sort((a, b) => new Date(b) - new Date(a))
+        .slice(0, limit)
+        .map(weekStart => ({
+          weekStart: weekStart,
+          content: state.weekMemo[weekStart],
+          preview: state.weekMemo[weekStart].length > 80 ? state.weekMemo[weekStart].substring(0, 80) + '...' : state.weekMemo[weekStart]
+        }));
+    }
+
+    function getRecentMonthlyMemos(limit) {
+      return Object.keys(state.monthMemo)
+        .filter(monthKey => state.monthMemo[monthKey] && state.monthMemo[monthKey].trim().length > 0)
+        .sort((a, b) => new Date(b + '-01') - new Date(a + '-01'))
+        .slice(0, limit)
+        .map(monthKey => ({
+          monthKey: monthKey,
+          content: state.monthMemo[monthKey],
+          preview: state.monthMemo[monthKey].length > 80 ? state.monthMemo[monthKey].substring(0, 80) + '...' : state.monthMemo[monthKey]
+        }));
+    }
+
+    function renderWeek(dateKey) {
+      if (!isValidDateString(dateKey)) {
+        dateKey = todayKey();
+      }
+      
+      const box = document.getElementById("view");
+      const weekStart = getWeekStart(dateKey);
+      const weekEnd = getWeekEnd(weekStart);
+      
+      let html = '<div class="nav">' +
+        '<button onclick="renderWeek(shiftDate(\'' + weekStart + '\',-7))">‹</button>' +
+        '<h3>' + formatDateShort(weekStart) + ' ~ ' + formatDateShort(weekEnd) + '</h3>' +
+        '<button onclick="renderWeek(shiftDate(\'' + weekStart + '\',7))">›</button>' +
+        '</div>';
+
+      // 주간 목표 표시
+      const weeklyGoals = getWeeklyGoals(weekStart);
+      if (weeklyGoals.length > 0) {
+        html += '<div class="card" style="background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); color: white; margin-bottom: 12px;">' +
+          '<div style="font-weight: 600; margin-bottom: 8px; display: flex; align-items: center;">' +
+          '<span style="margin-right: 8px;">🎯</span>이번 주 목표</div>';
+        
+        weeklyGoals.forEach(goal => {
+          html += '<div style="background: rgba(255,255,255,0.1); border-radius: 8px; padding: 8px; margin-bottom: 6px;">' +
+            '<div style="font-weight: 500; margin-bottom: 4px;">' + goal.title + '</div>' +
+            (goal.description ? '<div style="font-size: 13px; opacity: 0.9;">' + goal.description + '</div>' : '') +
+            '<div style="margin-top: 6px; display: flex; align-items: center; gap: 8px;">' +
+            '<input type="checkbox" id="weekgoal-' + goal.id + '" ' + (goal.completed ? 'checked' : '') + ' onchange="toggleGoalComplete(' + goal.id + ')" style="width: 16px; height: 16px;">' +
+            '<label for="weekgoal-' + goal.id + '" style="font-size: 12px; opacity: 0.9;">' + (goal.completed ? '완료됨' : '진행 중') + '</label>' +
+            '</div></div>';
+        });
+        
+        html += '</div>';
+      }
+
+      html += '<div class="card"><div class="table-container"><table>';
+      
+      html += '<thead><tr>';
+      const days = ['루틴', '월', '화', '수', '목', '금', '토', '일'];
+      days.forEach(day => {
+        html += '<th>' + day + '</th>';
+      });
+      html += '</tr></thead><tbody>';
+      
+      state.categories.forEach(category => {
+        html += '<tr><td style="text-align:left">' + category.title + '</td>';
+        
+        for (let i = 0; i < 7; i++) {
+          const currentDate = shiftDate(weekStart, i);
+          const dayData = state.days[currentDate];
+          const status = dayData?.[category.title] || 'SKIP';
+          
+          let btnClass = 'circle-btn ';
+          if (status === 'MIN') btnClass += 'active-min';
+          else if (status === 'MORE') btnClass += 'active-more';
+          else if (status === 'MAX') btnClass += 'active-max';
+          else btnClass += 'active-skip';
+          
+          html += '<td><button class="' + btnClass + '" style="width: 30px; height: 20px; font-size: 8px; margin: 1px;" onclick="cycleState(\'' + currentDate + '\',\'' + category.title + '\',\'' + dateKey + '\')">' + status + '</button></td>';
+        }
+        
+        html += '</tr>';
+      });
+      
+      html += '</tbody></table></div></div>';
+      
+      const memo = state.weekMemo[weekStart] || 'G : \nP : \nT : \n';
+      html += '<div class="card">' +
+        '<div><strong>📝 주간 회고</strong></div>' +
+        '<textarea oninput="updateMemo(\'' + weekStart + '\', \'weekly\', this.value)" placeholder="이번 주는 어떤 한 주였나요?">' + memo + '</textarea>' +
+        '</div>';
+
+      // 최근 주간회고 목록
+      const recentWeeklyMemos = getRecentWeeklyMemos(8);
+      
+      if (recentWeeklyMemos.length > 0) {
+        html += '<div class="card">' +
+          '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">' +
+          '<strong>📚 최근 주간 회고</strong>' +
+          '<span style="font-size: 12px; color: #6b7280;">' + recentWeeklyMemos.length + '개</span>' +
+          '</div>';
+        
+        recentWeeklyMemos.forEach(entry => {
+          const isCurrentWeek = entry.weekStart === weekStart;
+          const weekEnd = getWeekEnd(entry.weekStart);
+          html += '<div style="border: 1px solid ' + (isCurrentWeek ? '#3b82f6' : '#e5e7eb') + '; border-radius: 8px; padding: 10px; margin-bottom: 6px; cursor: pointer; ' + (isCurrentWeek ? 'background: #eff6ff;' : '') + '" onclick="renderWeek(\'' + entry.weekStart + '\')">' +
+            '<div style="font-weight: 600; color: #374151; font-size: 13px; margin-bottom: 4px;">' + formatDateShort(entry.weekStart) + ' ~ ' + formatDateShort(weekEnd) + '</div>' +
+            '<div style="color: #6b7280; font-size: 12px; line-height: 1.4; white-space: pre-line;">' + entry.preview + '</div>' +
+            '</div>';
+        });
+        
+        html += '</div>';
+      }
+      
+      box.innerHTML = html;
+    }
+
+    function getWeeklyGoals(weekStart) {
+      const weekEnd = getWeekEnd(weekStart);
+      return state.goals.filter(goal => {
+        if (goal.type !== 'weekly') return false;
+        
+        // 목표가 이번 주 범위에 있는지 확인
+        if (goal.targetDate) {
+          const targetDate = new Date(goal.targetDate);
+          const startDate = new Date(weekStart);
+          const endDate = new Date(weekEnd);
+          return targetDate >= startDate && targetDate <= endDate;
+        }
+        
+        // 목표 생성일이 이번 주인지 확인
+        const createdDate = new Date(goal.createdDate);
+        const startDate = new Date(weekStart);
+        const endDate = new Date(weekEnd);
+        return createdDate >= startDate && createdDate <= endDate;
+      });
+    }
+
+    function cycleState(date, category, returnDate) {
+      const currentState = state.days[date]?.[category] || 'SKIP';
+      const nextState = getNextState(currentState);
+      setState(date, category, nextState);
+      renderWeek(returnDate);
+    }
+
+    function renderMonth(dateKey) {
+      if (!isValidDateString(dateKey)) {
+        dateKey = todayKey();
+      }
+      
+      const box = document.getElementById("view");
+      const date = new Date(dateKey);
+      const year = date.getFullYear();
+      const month = date.getMonth();
+      
+      let html = '<div class="nav">' +
+        '<button onclick="renderMonth(\'' + todayKey(new Date(year, month - 1, 1)) + '\')">‹</button>' +
+        '<h3>' + year + '년 ' + (month + 1) + '월</h3>' +
+        '<button onclick="renderMonth(\'' + todayKey(new Date(year, month + 1, 1)) + '\')">›</button>' +
+        '</div>';
+
+      // 월간 목표 표시
+      const monthlyGoals = getMonthlyGoals(year, month);
+      if (monthlyGoals.length > 0) {
+        html += '<div class="card" style="background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%); color: white; margin-bottom: 12px;">' +
+          '<div style="font-weight: 600; margin-bottom: 8px; display: flex; align-items: center;">' +
+          '<span style="margin-right: 8px;">🎯</span>이번 달 목표</div>';
+        
+        monthlyGoals.forEach(goal => {
+          html += '<div style="background: rgba(255,255,255,0.1); border-radius: 8px; padding: 8px; margin-bottom: 6px;">' +
+            '<div style="font-weight: 500; margin-bottom: 4px;">' + goal.title + '</div>' +
+            (goal.description ? '<div style="font-size: 13px; opacity: 0.9;">' + goal.description + '</div>' : '') +
+            '<div style="margin-top: 6px; display: flex; align-items: center; gap: 8px;">' +
+            '<input type="checkbox" id="monthgoal-' + goal.id + '" ' + (goal.completed ? 'checked' : '') + ' onchange="toggleGoalComplete(' + goal.id + ')" style="width: 16px; height: 16px;">' +
+            '<label for="monthgoal-' + goal.id + '" style="font-size: 12px; opacity: 0.9;">' + (goal.completed ? '완료됨' : '진행 중') + '</label>' +
+            '</div></div>';
+        });
+        
+        html += '</div>';
+      }
+
+      html += '<div class="card">';
+      html += createMonthlyCalendarHTML(year, month);
+      html += '</div>';
+      
+      const monthKey = year + '-' + String(month + 1).padStart(2, '0');
+      const memo = state.monthMemo[monthKey] || 'G : \nP : \nT : \n';
+      html += '<div class="card">' +
+        '<div><strong>📝 월간 회고</strong></div>' +
+        '<textarea oninput="updateMemo(\'' + monthKey + '\', \'monthly\', this.value)" placeholder="이번 달의 소감을 적어보세요.">' + memo + '</textarea>' +
+        '</div>';
+
+      // 최근 월간회고 목록
+      const recentMonthlyMemos = getRecentMonthlyMemos(6);
+      
+      if (recentMonthlyMemos.length > 0) {
+        html += '<div class="card">' +
+          '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">' +
+          '<strong>📚 최근 월간 회고</strong>' +
+          '<span style="font-size: 12px; color: #6b7280;">' + recentMonthlyMemos.length + '개</span>' +
+          '</div>';
+        
+        recentMonthlyMemos.forEach(entry => {
+          const isCurrentMonth = entry.monthKey === monthKey;
+          const [entryYear, entryMonth] = entry.monthKey.split('-');
+          html += '<div style="border: 1px solid ' + (isCurrentMonth ? '#3b82f6' : '#e5e7eb') + '; border-radius: 8px; padding: 10px; margin-bottom: 6px; cursor: pointer; ' + (isCurrentMonth ? 'background: #eff6ff;' : '') + '" onclick="renderMonth(\'' + todayKey(new Date(entryYear, entryMonth - 1, 1)) + '\')">' +
+            '<div style="font-weight: 600; color: #374151; font-size: 13px; margin-bottom: 4px;">' + entryYear + '년 ' + entryMonth + '월</div>' +
+            '<div style="color: #6b7280; font-size: 12px; line-height: 1.4; white-space: pre-line;">' + entry.preview + '</div>' +
+            '</div>';
+        });
+        
+        html += '</div>';
+      }
+      
+      box.innerHTML = html;
+    }
+
+    function getMonthlyGoals(year, month) {
+      const monthlyGoals = state.goals.filter(goal => {
+        if (goal.type !== 'monthly') return false;
+        
+        // 목표 날짜가 설정된 경우
+        if (goal.targetDate && goal.targetDate.trim() !== '') {
+          const targetDate = new Date(goal.targetDate);
+          const matches = targetDate.getFullYear() === year && targetDate.getMonth() === month;
+          return matches;
+        }
+        
+        // 목표 날짜가 없는 경우 생성일 기준
+        const createdDate = new Date(goal.createdDate);
+        const matches = createdDate.getFullYear() === year && createdDate.getMonth() === month;
+        return matches;
+      });
+      
+      return monthlyGoals;
+    }
+
+    function createMonthlyCalendarHTML(year, month) {
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const firstDay = new Date(year, month, 1).getDay();
+      const startDay = firstDay === 0 ? 6 : firstDay - 1;
+      
+      let html = '<div style="display: flex; justify-content: center;"><div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 600px; width: 100%;">';
+      
+      const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
+      dayNames.forEach(dayName => {
+        html += '<div style="text-align: center; font-weight: 600; padding: 4px; color: #6b7280; font-size: 11px;">' + dayName + '</div>';
+      });
+      
+      for (let i = 0; i < startDay; i++) {
+        html += '<div style="aspect-ratio: 1; border-radius: 6px;"></div>';
+      }
+      
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        const rate = getCompletionRate(dateStr);
+        const isToday = dateStr === todayKey();
+        
+        const bgColor = rate === 100 ? '#dcfce7' : rate > 0 ? '#fef3c7' : '#f9fafb';
+        const borderColor = isToday ? '#3b82f6' : '#e5e7eb';
+        const borderWidth = isToday ? '2px' : '1px';
+        
+        html += '<div style="aspect-ratio: 1; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; border: ' + borderWidth + ' solid ' + borderColor + '; background: ' + bgColor + '; transition: all 0.2s; font-size: 11px;" onclick="goToDay(\'' + dateStr + '\')">' +
+          '<div style="font-weight: 600; font-size: 12px; margin-bottom: 1px;">' + day + '</div>' +
+          '<div style="font-size: 9px; color: #6b7280;">' + rate + '%</div>' +
+          '</div>';
+      }
+      
+      html += '</div></div>';
+      return html;
+    }
+
+    function goToDay(dateStr) {
+      setView('day');
+      renderDay(dateStr);
+    }
+
+    function renderGoals() {
+      const box = document.getElementById("view");
+      
+      const shortTermGoals = state.goals.filter(g => g.type === 'short-term');
+      const longTermGoals = state.goals.filter(g => g.type === 'long-term');
+      const weeklyGoals = state.goals.filter(g => g.type === 'weekly');
+      const monthlyGoals = state.goals.filter(g => g.type === 'monthly');
+      
+      let html = '<h3>🎯 목표 설정 및 추적</h3>';
+      
+      html += '<div style="background: #fef3c7; border: 1px solid #f59e0b; border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 14px; color: #92400e;">' +
+        '💡 건강한 목표 설정을 위한 팁: 구체적이고 달성 가능한 목표를 설정하세요. 완벽하지 않아도 괜찮습니다. 작은 진전도 의미 있는 성장입니다.' +
+        '</div>';
+      
+      html += '<div class="card">' +
+        '<h4 style="margin-top:0;">새 목표 추가</h4>' +
+        '<div style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">' +
+        '<div class="goal-type-btn active" data-type="short-term" onclick="selectGoalType(\'short-term\')">' +
+        '📅<br>단기<br>목표<br><small>(1-3개월)</small></div>' +
+        '<div class="goal-type-btn" data-type="long-term" onclick="selectGoalType(\'long-term\')">' +
+        '🚀<br>장기<br>목표<br><small>(3개월 이상)</small></div>' +
+        '<div class="goal-type-btn" data-type="weekly" onclick="selectGoalType(\'weekly\')">' +
+        '📊<br>주간<br>계획<br><small>(이번 주)</small></div>' +
+        '<div class="goal-type-btn" data-type="monthly" onclick="selectGoalType(\'monthly\')">' +
+        '📈<br>월간<br>계획<br><small>(이번 달)</small></div>' +
+        '</div>' +
+        '<input type="text" id="goalTitle" placeholder="목표 제목" style="margin-bottom: 8px;">' +
+        '<textarea id="goalDescription" placeholder="목표에 대한 자세한 설명 (선택사항)" style="min-height: 80px;"></textarea>' +
+        '<input type="date" id="goalTargetDate" style="margin-bottom: 12px;">' +
+        '<button onclick="createGoal()" style="width: 100%; padding: 12px; background: #3b82f6; color: white; border: none; border-radius: 12px; font-weight: 600; cursor: pointer;">' +
+        '목표 추가하기</button></div>';
+
+      if (weeklyGoals.length > 0) {
+        html += '<h4>📊 주간 계획</h4>';
+        weeklyGoals.forEach(goal => html += renderGoalCard(goal));
+      }
+      if (monthlyGoals.length > 0) {
+        html += '<h4>📈 월간 계획</h4>';
+        monthlyGoals.forEach(goal => html += renderGoalCard(goal));
+      }
+      if (shortTermGoals.length > 0) {
+        html += '<h4>📅 단기 목표</h4>';
+        shortTermGoals.forEach(goal => html += renderGoalCard(goal));
+      }
+      if (longTermGoals.length > 0) {
+        html += '<h4>🚀 장기 목표</h4>';
+        longTermGoals.forEach(goal => html += renderGoalCard(goal));
+      }
+
+      if (state.goals.length === 0) {
+        html += '<div class="card" style="text-align: center; color: #64748b; padding: 40px;">' +
+          '<div style="font-size: 48px; margin-bottom: 16px;">🎯</div>' +
+          '<div>아직 설정된 목표가 없습니다.</div>' +
+          '<div style="font-size: 14px; margin-top: 8px;">위에서 첫 번째 목표를 추가해보세요!</div>' +
+          '</div>';
+      }
+      
+      box.innerHTML = html;
+    }
+
+    function selectGoalType(type) {
+      document.querySelectorAll('.goal-type-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.getAttribute('data-type') === type) {
+          btn.classList.add('active');
+        }
+      });
+    }
+
+    function createGoal() {
+      const titleInput = document.getElementById('goalTitle');
+      const descTextarea = document.getElementById('goalDescription');
+      const dateInput = document.getElementById('goalTargetDate');
+      const selectedType = document.querySelector('.goal-type-btn.active').getAttribute('data-type') || 'short-term';
+      
+      const title = sanitizeInput(titleInput.value.trim());
+      if (!title) {
+        alert('목표 제목을 입력해주세요.');
+        return;
+      }
+      
+      const goal = {
+        id: Date.now(),
+        type: selectedType,
+        title: title,
+        description: sanitizeInput(descTextarea.value.trim()),
+        targetDate: dateInput.value,
+        createdDate: todayKey(),
+        milestones: [],
+        completed: false
+      };
+      
+      state.goals.push(goal);
+      saveData();
+      
+      titleInput.value = '';
+      descTextarea.value = '';
+      dateInput.value = '';
+      
+      renderGoals();
+    }
+
+    function renderGoalCard(goal) {
+      const daysSinceCreated = Math.floor((new Date() - new Date(goal.createdDate)) / (1000 * 60 * 60 * 24));
+      const daysUntilTarget = goal.targetDate ? Math.floor((new Date(goal.targetDate) - new Date()) / (1000 * 60 * 60 * 24)) : null;
+      
+      let cardClass = 'goal-card ';
+      if (goal.type === 'short-term') cardClass += 'short-term';
+      else if (goal.type === 'long-term') cardClass += 'long-term';
+      else if (goal.type === 'weekly') cardClass += 'weekly';
+      else if (goal.type === 'monthly') cardClass += 'monthly';
+      
+      let html = '<div class="' + cardClass + '">' +
+        '<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">' +
+        '<div><h4 style="margin: 0 0 4px 0; font-size: 18px;">' + goal.title + '</h4>';
+      
+      if (goal.description) {
+        html += '<div style="font-size: 14px; opacity: 0.9; margin-bottom: 8px;">' + goal.description + '</div>';
+      }
+      
+      html += '</div><div style="text-align: right; font-size: 12px; opacity: 0.8;">';
+      
+      if (daysUntilTarget !== null) {
+        if (daysUntilTarget > 0) {
+          html += daysUntilTarget + '일 남음';
+        } else if (daysUntilTarget === 0) {
+          html += '오늘까지';
+        } else {
+          html += Math.abs(daysUntilTarget) + '일 지남';
+        }
+      } else {
+        html += daysSinceCreated + '일째';
+      }
+      
+      html += '</div></div>';
+      
+      html += '<div style="margin-top: 12px; display: flex; align-items: center; gap: 8px;">' +
+        '<input type="checkbox" id="goal-' + goal.id + '" ' + (goal.completed ? 'checked' : '') + ' onchange="toggleGoalComplete(' + goal.id + ')" style="width: 18px; height: 18px;">' +
+        '<label for="goal-' + goal.id + '" style="font-size: 14px; opacity: 0.9;">' + (goal.completed ? '완료됨' : '진행 중') + '</label>' +
+        '<button onclick="deleteGoal(' + goal.id + ')" style="margin-left: auto; background: rgba(239,68,68,0.8); color: white; border: none; border-radius: 6px; padding: 4px 8px; font-size: 12px; cursor: pointer;">삭제</button>' +
+        '</div>';
+      
+      html += '</div>';
+      
+      return html;
+    }
+
+    function toggleGoalComplete(goalId) {
+      const goal = state.goals.find(g => g.id === goalId);
+      if (goal) {
+        goal.completed = !goal.completed;
+        saveData();
+        renderGoals();
+      }
+    }
+
+    function deleteGoal(goalId) {
+      if (confirm('이 목표를 삭제하시겠습니까?')) {
+        state.goals = state.goals.filter(g => g.id !== goalId);
+        saveData();
+        renderGoals();
+        
+        // 주간/월간 탭에서도 업데이트되도록 현재 탭 다시 렌더링
+        const activeTab = document.querySelector('.tabs button.active');
+        if (activeTab) {
+          const viewType = activeTab.id.replace('tab-', '');
+          if (viewType === 'week') {
+            renderWeek(currentDay);
+          } else if (viewType === 'month') {
+            renderMonth(currentDay);
+          }
+        }
+      }
+    }
+
+    function renderDiary(dateKey) {
+      if (!isValidDateString(dateKey)) {
+        dateKey = todayKey();
+      }
+      
+      const box = document.getElementById("view");
+      
+      let html = '<div class="nav">' +
+        '<button onclick="renderDiary(shiftDate(\'' + dateKey + '\',-1))">‹</button>' +
+        '<h3>' + formatDate(dateKey) + '</h3>' +
+        '<button onclick="renderDiary(shiftDate(\'' + dateKey + '\',1))">›</button>' +
+        '</div>';
+
+      const diaryContent = state.diaries[dateKey] || '';
+      html += '<div class="card">' +
+        '<div style="display: flex; align-items: center; margin-bottom: 12px;">' +
+        '<span style="font-size: 18px; margin-right: 8px;">✏️</span><strong>오늘의 일기</strong>' +
+        '</div>' +
+        '<textarea id="diaryText-' + dateKey + '" placeholder="오늘 하루 있었던 일을 자유롭게 적어보세요..." style="min-height: 300px;" oninput="updateDiary(\'' + dateKey + '\', this.value)">' + diaryContent + '</textarea>' +
+        '<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">' +
+        '<div style="font-size: 12px; color: #6b7280;" id="charCount-' + dateKey + '">' + diaryContent.length + '자</div>' +
+        '<button onclick="saveDiary(\'' + dateKey + '\')" style="background: #3b82f6; color: white; border: none; border-radius: 8px; padding: 8px 16px; font-weight: 600; cursor: pointer;">저장</button>' +
+        '</div>' +
+        '</div>';
+
+      // 최근 일기 목록 (제목 추출하여 표시)
+      const recentDiaries = getRecentDiariesWithTitles(15);
+      
+      html += '<div class="card">' +
+        '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">' +
+        '<strong>📚 최근 일기 목록</strong>' +
+        '<span style="font-size: 12px; color: #6b7280;">' + recentDiaries.length + '개</span>' +
+        '</div>';
+      
+      if (recentDiaries.length > 0) {
+        recentDiaries.forEach(entry => {
+          const isToday = entry.date === dateKey;
+          html += '<div style="border: 1px solid ' + (isToday ? '#3b82f6' : '#e5e7eb') + '; border-radius: 8px; padding: 10px; margin-bottom: 6px; cursor: pointer; ' + (isToday ? 'background: #eff6ff;' : '') + '" onclick="renderDiary(\'' + entry.date + '\')">' +
+            '<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px;">' +
+            '<div style="font-weight: 600; color: #374151; font-size: 13px;">' + formatDate(entry.date) + '</div>' +
+            '<div style="font-size: 11px; color: #6b7280;">' + entry.content.length + '자</div>' +
+            '</div>' +
+            (entry.title ? '<div style="font-weight: 500; color: #1e293b; margin-bottom: 4px; font-size: 13px; line-height: 1.3;">' + entry.title + '</div>' : '') +
+            '<div style="color: #6b7280; font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">' + 
+            entry.preview + '</div>' +
+            '</div>';
+        });
+      } else {
+        html += '<div style="text-align: center; color: #6b7280; padding: 20px;">아직 작성된 일기가 없습니다.</div>';
+      }
+      
+      html += '</div>';
+      
+      box.innerHTML = html;
+    }
+
+    function getRecentDiariesWithTitles(limit) {
+      return Object.keys(state.diaries)
+        .filter(date => state.diaries[date] && state.diaries[date].trim().length > 0)
+        .sort((a, b) => new Date(b) - new Date(a))
+        .slice(0, limit)
+        .map(date => {
+          const content = state.diaries[date];
+          const lines = content.split('\n').filter(line => line.trim().length > 0);
+          
+          // 첫 번째 줄을 제목으로, 나머지를 미리보기로
+          const title = lines.length > 0 ? lines[0].substring(0, 30) + (lines[0].length > 30 ? '...' : '') : '';
+          const preview = lines.length > 1 ? 
+            lines.slice(1).join(' ').substring(0, 60) + (lines.slice(1).join(' ').length > 60 ? '...' : '') :
+            (lines.length === 1 ? lines[0].substring(30, 90) + (lines[0].length > 90 ? '...' : '') : content.substring(0, 60) + (content.length > 60 ? '...' : ''));
+          
+          return {
+            date: date,
+            content: content,
+            title: title,
+            preview: preview || '...'
+          };
+        });
+    }
+
+    function updateDiary(dateKey, content) {
+      state.diaries[dateKey] = content;
+      const charCount = document.getElementById('charCount-' + dateKey);
+      if (charCount) {
+        charCount.textContent = content.length + '자';
+      }
+      debouncedSave();
+    }
+
+    function saveDiary(dateKey) {
+      const textarea = document.getElementById('diaryText-' + dateKey);
+      if (textarea) {
+        const content = sanitizeInput(textarea.value);
+        state.diaries[dateKey] = content;
+        saveData();
+        
+        const saveBtn = event.target;
+        const originalText = saveBtn.textContent;
+        saveBtn.textContent = '저장완료!';
+        saveBtn.style.background = '#10b981';
+        
+        setTimeout(() => {
+          saveBtn.textContent = originalText;
+          saveBtn.style.background = '#3b82f6';
+          
+          // 저장 완료 후 최근 일기 목록으로 스크롤 이동
+          renderDiary(dateKey);
+          setTimeout(() => {
+            const recentDiariesSection = document.querySelector('.card:last-child');
+            if (recentDiariesSection) {
+              recentDiariesSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }, 100);
+        }, 1000);
+      }
+    }
+
+    function renderQuestionsView(dateKey) {
+      if (!isValidDateString(dateKey)) {
+        dateKey = todayKey();
+      }
+      
+      const box = document.getElementById("view");
+      
+      let html = '<div class="nav">' +
+        '<button onclick="renderQuestionsView(shiftDate(\'' + dateKey + '\',-1))">‹</button>' +
+        '<h3>' + formatDate(dateKey) + '</h3>' +
+        '<button onclick="renderQuestionsView(shiftDate(\'' + dateKey + '\',1))">›</button>' +
+        '</div>';
+
+      const question = getTodayQuestion(dateKey);
+      const answer = state.questions[dateKey] || '';
+      
+      html += '<div class="question-card">' +
+        '<div style="font-weight: 600; margin-bottom: 4px; display: flex; align-items: center;">' +
+        '<span style="margin-right: 8px;">💭</span>' + formatDate(dateKey) + '의 질문' +
+        '</div>' +
+        '<div class="question-text">' + question + '</div>' +
+        '<textarea id="questionText-' + dateKey + '" class="question-answer" placeholder="자유롭게 답해보세요..." oninput="updateQuestion(\'' + dateKey + '\', this.value)">' + answer + '</textarea>' +
+        '<div style="text-align: right; margin-top: 8px;">' +
+        '<button onclick="saveQuestion(\'' + dateKey + '\')" style="background: rgba(255,255,255,0.9); color: #667eea; border: none; border-radius: 6px; padding: 6px 12px; font-weight: 600; cursor: pointer; font-size: 13px;">저장</button>' +
+        '</div>' +
+        '</div>';
+      
+      const recentQuestions = getRecentEntries(state.questions, 15);
+      
+      html += '<div class="card">' +
+        '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">' +
+        '<strong>📜 최근 질문 답변</strong>' +
+        '<span style="font-size: 12px; color: #6b7280;">' + recentQuestions.length + '개</span>' +
+        '</div>';
+      
+      if (recentQuestions.length > 0) {
+        recentQuestions.forEach(entry => {
+          const isToday = entry.date === dateKey;
+          const dayQuestion = getTodayQuestion(entry.date);
+          
+          html += '<div style="border: 1px solid ' + (isToday ? '#3b82f6' : '#e5e7eb') + '; border-radius: 8px; padding: 10px; margin-bottom: 6px; cursor: pointer; ' + (isToday ? 'background: #eff6ff;' : '') + '" onclick="renderQuestionsView(\'' + entry.date + '\')">' +
+            '<div style="font-weight: 600; color: #374151; margin-bottom: 4px; font-size: 13px;">' + formatDate(entry.date) + '</div>' +
+            '<div style="color: #4b5563; font-size: 11px; margin-bottom: 4px; line-height: 1.3;">' + 
+            dayQuestion.substring(0, 60) + (dayQuestion.length > 60 ? '...' : '') + '</div>' +
+            '<div style="color: #6b7280; font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">' + 
+            entry.content.substring(0, 70) + (entry.content.length > 70 ? '...' : '') + '</div>' +
+            '</div>';
+        });
+      } else {
+        html += '<div style="text-align: center; color: #6b7280; padding: 20px;">아직 답변한 질문이 없습니다.</div>';
+      }
+      
+      html += '</div>';
+      
+      box.innerHTML = html;
+    }
+
+    function saveQuestion(dateKey) {
+      const textarea = document.getElementById('questionText-' + dateKey);
+      if (textarea) {
+        const content = sanitizeInput(textarea.value);
+        state.questions[dateKey] = content;
+        saveData();
+        
+        const saveBtn = event.target;
+        const originalText = saveBtn.textContent;
+        const originalColor = saveBtn.style.background;
+        saveBtn.textContent = '저장완료!';
+        saveBtn.style.background = 'rgba(16, 185, 129, 0.9)';
+        
+        setTimeout(() => {
+          saveBtn.textContent = originalText;
+          saveBtn.style.background = originalColor;
+          
+          // 저장 완료 후 최근 질문 답변 목록으로 스크롤 이동
+          renderQuestionsView(dateKey);
+          setTimeout(() => {
+            const recentQuestionsSection = document.querySelector('.card:last-child');
+            if (recentQuestionsSection) {
+              recentQuestionsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }, 100);
+        }, 1000);
+      }
+    }
+
+    function renderGratitudeDiary(dateKey) {
+      if (!isValidDateString(dateKey)) {
+        dateKey = todayKey();
+      }
+      
+      const box = document.getElementById("view");
+      
+      let html = '<div class="nav">' +
+        '<button onclick="renderGratitudeDiary(shiftDate(\'' + dateKey + '\',-1))">‹</button>' +
+        '<h3>' + formatDate(dateKey) + '</h3>' +
+        '<button onclick="renderGratitudeDiary(shiftDate(\'' + dateKey + '\',1))">›</button>' +
+        '</div>';
+
+      const gratitudeContent = state.gratitudeDiaries[dateKey] || '나 : \n타인 : \n물질 : \n경험 : ';
+      
+      html += '<div class="card">' +
+        '<div style="display: flex; align-items: center; margin-bottom: 20px;">' +
+        '<span style="font-size: 24px; margin-right: 8px;">🙏</span>' +
+        '<strong style="font-size: 18px;">오늘의 감사일기</strong>' +
+        '</div>' +
+        '<textarea id="gratitudeText-' + dateKey + '" style="min-height: 200px;" oninput="updateGratitudeDiary(\'' + dateKey + '\', this.value)">' + gratitudeContent + '</textarea>' +
+        '<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">' +
+        '<div style="font-size: 12px; color: #6b7280;" id="gratitudeCharCount-' + dateKey + '">' + gratitudeContent.length + '자</div>' +
+        '<button onclick="saveGratitudeDiary(\'' + dateKey + '\')" style="width: 100%; padding: 12px; background: #3b82f6; color: white; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 16px; margin-left: 16px;">💾 감사일기 저장</button>' +
+        '</div>' +
+        '</div>';
+
+      // 최근 감사일기 목록
+      const recentGratitudes = getRecentGratitudeDiaries(15);
+      
+      html += '<div class="card">' +
+        '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">' +
+        '<strong>📚 최근 감사일기</strong>' +
+        '<span style="font-size: 12px; color: #6b7280;">' + recentGratitudes.length + '개</span>' +
+        '</div>';
+      
+      if (recentGratitudes.length > 0) {
+        html += '<div style="background: #f8fafc; border-radius: 12px; padding: 16px;">';
+        
+        recentGratitudes.forEach(entry => {
+          const isToday = entry.date === dateKey;
+          html += '<div style="background: white; border-radius: 8px; padding: 12px; margin-bottom: 8px; border: 1px solid ' + (isToday ? '#3b82f6' : '#e5e7eb') + '; cursor: pointer; ' + (isToday ? 'background: #eff6ff;' : '') + '" onclick="renderGratitudeDiary(\'' + entry.date + '\')">' +
+            '<div style="font-weight: 600; color: #374151; font-size: 14px; margin-bottom: 8px;">' + formatDate(entry.date) + '</div>' +
+            '<div style="font-size: 14px; line-height: 1.6; white-space: pre-line;">' + entry.preview + '</div>' +
+            '</div>';
+        });
+        
+        html += '<div style="text-align: center; padding: 20px; color: #6b7280; font-size: 14px;">' +
+          '👏 감사하는 마음으로 하루하루를 더 풍요롭게 만들어보세요' +
+          '</div>';
+        
+        html += '</div>';
+      } else {
+        html += '<div style="text-align: center; color: #6b7280; padding: 40px;">' +
+          '<div style="font-size: 48px; margin-bottom: 16px;">🙏</div>' +
+          '<div>아직 작성된 감사일기가 없습니다.</div>' +
+          '<div style="font-size: 14px; margin-top: 8px;">위에서 첫 번째 감사일기를 작성해보세요!</div>' +
+          '</div>';
+      }
+      
+      html += '</div>';
+      
+      box.innerHTML = html;
+    }
+
+    function getRecentGratitudeDiaries(limit) {
+      return Object.keys(state.gratitudeDiaries)
+        .filter(date => state.gratitudeDiaries[date] && state.gratitudeDiaries[date].trim().length > 0)
+        .sort((a, b) => new Date(b) - new Date(a))
+        .slice(0, limit)
+        .map(date => {
+          const content = state.gratitudeDiaries[date];
+          const preview = content.length > 100 ? content.substring(0, 100) + '...' : content;
+          
+          return {
+            date: date,
+            content: content,
+            preview: preview
+          };
+        });
+    }
+
+    function updateGratitudeDiary(dateKey, content) {
+      state.gratitudeDiaries[dateKey] = content;
+      const charCount = document.getElementById('gratitudeCharCount-' + dateKey);
+      if (charCount) {
+        charCount.textContent = content.length + '자';
+      }
+      debouncedSave();
+    }
+
+    function saveGratitudeDiary(dateKey) {
+      const textarea = document.getElementById('gratitudeText-' + dateKey);
+      if (textarea) {
+        const content = sanitizeInput(textarea.value);
+        state.gratitudeDiaries[dateKey] = content;
+        saveData();
+        
+        const saveBtn = event.target;
+        const originalText = saveBtn.textContent;
+        saveBtn.textContent = '💚 저장완료!';
+        saveBtn.style.background = '#10b981';
+        
+        setTimeout(() => {
+          saveBtn.textContent = originalText;
+          saveBtn.style.background = '#3b82f6';
+          
+          // 저장 완료 후 최근 감사일기 목록으로 스크롤 이동
+          renderGratitudeDiary(dateKey);
+          setTimeout(() => {
+            const recentGratitudesSection = document.querySelector('.card:last-child');
+            if (recentGratitudesSection) {
+              recentGratitudesSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }, 100);
+        }, 1500);
+      }
+    }
+
+    function renderStats() {
+      const box = document.getElementById("view");
+      
+      const today = todayKey();
+      const totalDays = Object.keys(state.days).length;
+      const completedDays = Object.keys(state.days).filter(date => getCompletionRate(date) === 100).length;
+      const totalEntries = Object.keys(state.diaries).filter(key => state.diaries[key] && state.diaries[key].trim().length > 0).length;
+      const totalGratitudes = Object.keys(state.gratitudeDiaries).filter(key => state.gratitudeDiaries[key] && state.gratitudeDiaries[key].trim().length > 0).length;
+      const monthlyAvg = calculateMonthlyAverage();
+      
+      let html = '<h3>📊 통계 대시보드</h3>';
+      
+      html += '<div class="card">' +
+        '<h4 style="margin-top: 0;">주요 지표</h4>' +
+        '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px; text-align: center;">' +
+        '<div style="padding: 16px; border-radius: 12px; background: #f8fafc;">' +
+        '<div style="font-size: 24px; font-weight: 700; color: #3b82f6; margin-bottom: 4px;">' + totalDays + '</div>' +
+        '<div style="font-size: 12px; color: #6b7280;">등록일</div>' +
+        '</div>' +
+        '<div style="padding: 16px; border-radius: 12px; background: #f8fafc;">' +
+        '<div style="font-size: 24px; font-weight: 700; color: #10b981; margin-bottom: 4px;">' + completedDays + '</div>' +
+        '<div style="font-size: 12px; color: #6b7280;">완벽한 날</div>' +
+        '</div>' +
+        '<div style="padding: 16px; border-radius: 12px; background: #f8fafc;">' +
+        '<div style="font-size: 24px; font-weight: 700; color: #f59e0b; margin-bottom: 4px;">' + monthlyAvg + '%</div>' +
+        '<div style="font-size: 12px; color: #6b7280;">7일 평균(%)</div>' +
+        '</div>' +
+        '<div style="padding: 16px; border-radius: 12px; background: #f8fafc;">' +
+        '<div style="font-size: 24px; font-weight: 700; color: #8b5cf6; margin-bottom: 4px;">' + totalEntries + '</div>' +
+        '<div style="font-size: 12px; color: #6b7280;">작성된 일기</div>' +
+        '</div>' +
+        '<div style="padding: 16px; border-radius: 12px; background: #f8fafc;">' +
+        '<div style="font-size: 24px; font-weight: 700; color: #06b6d4; margin-bottom: 4px;">' + totalGratitudes + '</div>' +
+        '<div style="font-size: 12px; color: #6b7280;">감사일기</div>' +
+        '</div>' +
+        '</div></div>';
+
+      html += '<div class="card">' +
+        '<h4 style="margin-top: 0;">최근 7일 완료율</h4>' +
+        '<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; text-align: center;">';
+      
+      for (let i = 6; i >= 0; i--) {
+        const date = shiftDate(today, -i);
+        const rate = getCompletionRate(date);
+        const color = rate === 100 ? '#10b981' : rate >= 50 ? '#f59e0b' : '#ef4444';
+        
+        html += '<div style="padding: 12px 8px; border-radius: 8px; background: #f1f5f9;">' +
+          '<div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">' + new Date(date).getDate() + '일</div>' +
+          '<div style="font-size: 18px; font-weight: 600; color: ' + color + ';">' + rate + '%</div>' +
+          '</div>';
+      }
+      
+      html += '</div></div>';
+
+      // 카테고리별 성과 추가
+      html += '<div class="card">' +
+        '<h4 style="margin-top: 0;">📋 카테고리별 성과</h4>' +
+        '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">';
+      
+      state.categories.forEach(category => {
+        let minCount = 0, moreCount = 0, maxCount = 0;
+        
+        Object.keys(state.days).forEach(date => {
+          const dayData = state.days[date];
+          if (dayData && dayData[category.title]) {
+            if (dayData[category.title] === 'MIN') minCount++;
+            else if (dayData[category.title] === 'MORE') moreCount++;
+            else if (dayData[category.title] === 'MAX') maxCount++;
+          }
+        });
+        
+        const totalCount = minCount + moreCount + maxCount;
+        const completionRate = totalDays > 0 ? Math.round((totalCount / totalDays) * 100) : 0;
+        
+        html += '<div style="padding: 12px; background: #f8fafc; border-radius: 12px;">' +
+          '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">' +
+          '<strong style="font-size: 14px;">' + category.title + '</strong>' +
+          '<span style="font-size: 14px; font-weight: 600; color: #3b82f6;">' + completionRate + '%</span>' +
+          '</div>' +
+          '<div style="display: flex; gap: 6px; margin-bottom: 8px;">' +
+          '<div style="flex: 1; text-align: center; padding: 6px; background: white; border-radius: 6px; border: 1px solid #e5e7eb;">' +
+          '<div style="font-size: 14px; font-weight: 600; color: #10b981;">' + minCount + '</div>' +
+          '<div style="font-size: 10px; color: #6b7280;">Mini</div>' +
+          '</div>' +
+          '<div style="flex: 1; text-align: center; padding: 6px; background: white; border-radius: 6px; border: 1px solid #e5e7eb;">' +
+          '<div style="font-size: 14px; font-weight: 600; color: #f59e0b;">' + moreCount + '</div>' +
+          '<div style="font-size: 10px; color: #6b7280;">More</div>' +
+          '</div>' +
+          '<div style="flex: 1; text-align: center; padding: 6px; background: white; border-radius: 6px; border: 1px solid #e5e7eb;">' +
+          '<div style="font-size: 14px; font-weight: 600; color: #ef4444;">' + maxCount + '</div>' +
+          '<div style="font-size: 10px; color: #6b7280;">Max</div>' +
+          '</div>' +
+          '</div>';
+        
+        // 프로그레스바 추가
+        const minPercent = totalDays > 0 ? (minCount / totalDays * 100) : 0;
+        const morePercent = totalDays > 0 ? (moreCount / totalDays * 100) : 0;
+        const maxPercent = totalDays > 0 ? (maxCount / totalDays * 100) : 0;
+        
+        html += '<div style="height: 6px; background: #f1f5f9; border-radius: 3px; overflow: hidden; display: flex;">' +
+          '<div style="width: ' + minPercent + '%; background: #10b981;"></div>' +
+          '<div style="width: ' + morePercent + '%; background: #f59e0b;"></div>' +
+          '<div style="width: ' + maxPercent + '%; background: #ef4444;"></div>' +
+          '</div>';
+        
+        html += '</div>';
+      });
+      
+      html += '</div></div>';
+
+      // 기록 통계 추가
+      const totalQuestions = Object.keys(state.questions).filter(key => state.questions[key] && state.questions[key].trim().length > 0).length;
+      const totalDiaryWords = Object.values(state.diaries).reduce((sum, diary) => sum + (diary ? diary.length : 0), 0);
+      const totalGratitudeWords = Object.values(state.gratitudeDiaries).reduce((sum, gratitude) => sum + (gratitude ? gratitude.length : 0), 0);
+      const totalQuestionWords = Object.values(state.questions).reduce((sum, answer) => sum + (answer ? answer.length : 0), 0);
+      const avgDiaryLength = totalEntries > 0 ? Math.round(totalDiaryWords / totalEntries) : 0;
+      const avgGratitudeLength = totalGratitudes > 0 ? Math.round(totalGratitudeWords / totalGratitudes) : 0;
+      const avgQuestionLength = totalQuestions > 0 ? Math.round(totalQuestionWords / totalQuestions) : 0;
+      const totalGoals = state.goals.length;
+      const completedGoals = state.goals.filter(goal => goal.completed).length;
+      
+      html += '<div class="card">' +
+        '<h4 style="margin-top: 0;">📝 기록 통계</h4>' +
+        '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px;">' +
+        '<div style="text-align: center; padding: 12px; background: #f8fafc; border-radius: 8px;">' +
+        '<div style="font-size: 20px; font-weight: 700; color: #8b5cf6; margin-bottom: 4px;">' + totalQuestions + '</div>' +
+        '<div style="font-size: 11px; color: #6b7280;">답변한 질문</div>' +
+        '</div>' +
+        '<div style="text-align: center; padding: 12px; background: #f8fafc; border-radius: 8px;">' +
+        '<div style="font-size: 20px; font-weight: 700; color: #06b6d4; margin-bottom: 4px;">' + totalDiaryWords.toLocaleString() + '</div>' +
+        '<div style="font-size: 11px; color: #6b7280;">총 일기 글자수</div>' +
+        '</div>' +
+        '<div style="text-align: center; padding: 12px; background: #f8fafc; border-radius: 8px;">' +
+        '<div style="font-size: 20px; font-weight: 700; color: #10b981; margin-bottom: 4px;">' + totalGratitudeWords.toLocaleString() + '</div>' +
+        '<div style="font-size: 11px; color: #6b7280;">감사일기 글자수</div>' +
+        '</div>' +
+        '<div style="text-align: center; padding: 12px; background: #f8fafc; border-radius: 8px;">' +
+        '<div style="font-size: 20px; font-weight: 700; color: #84cc16; margin-bottom: 4px;">' + avgDiaryLength + '</div>' +
+        '<div style="font-size: 11px; color: #6b7280;">일기 평균 길이</div>' +
+        '</div>' +
+        '<div style="text-align: center; padding: 12px; background: #f8fafc; border-radius: 8px;">' +
+        '<div style="font-size: 20px; font-weight: 700; color: #22d3ee; margin-bottom: 4px;">' + avgGratitudeLength + '</div>' +
+        '<div style="font-size: 11px; color: #6b7280;">감사일기 평균 길이</div>' +
+        '</div>' +
+        '<div style="text-align: center; padding: 12px; background: #f8fafc; border-radius: 8px;">' +
+        '<div style="font-size: 20px; font-weight: 700; color: #f97316; margin-bottom: 4px;">' + avgQuestionLength + '</div>' +
+        '<div style="font-size: 11px; color: #6b7280;">질문 평균 길이</div>' +
+        '</div>' +
+        '<div style="text-align: center; padding: 12px; background: #f8fafc; border-radius: 8px;">' +
+        '<div style="font-size: 20px; font-weight: 700; color: #ec4899; margin-bottom: 4px;">' + totalGoals + '</div>' +
+        '<div style="font-size: 11px; color: #6b7280;">설정된 목표</div>' +
+        '</div>' +
+        '<div style="text-align: center; padding: 12px; background: #f8fafc; border-radius: 8px;">' +
+        '<div style="font-size: 20px; font-weight: 700; color: #10b981; margin-bottom: 4px;">' + completedGoals + '</div>' +
+        '<div style="font-size: 11px; color: #6b7280;">완료된 목표</div>' +
+        '</div>' +
+        '</div></div>';
+      
+      box.innerHTML = html;
+    }
+
+    function renderRoutineEditor() {
+      const box = document.getElementById("view");
+      
+      let html = '<h3>루틴 편집</h3>';
+      
+      html += '<div class="card">' +
+        '<h4 style="margin-top: 0;">현재 루틴 목록</h4>' +
+        '<div class="table-container"><table>' +
+        '<thead><tr><th>제목</th><th>Mini</th><th>More</th><th>Max</th><th>삭제</th></tr></thead>' +
+        '<tbody>';
+      
+      state.categories.forEach((category, index) => {
+        html += '<tr>' +
+          '<td><input type="text" value="' + category.title + '" style="border: 1px solid #d1d5db; border-radius: 4px; padding: 4px 8px; width: 100%;" onchange="updateCategory(' + index + ', \'title\', this.value)"></td>' +
+          '<td><input type="text" value="' + category.min + '" style="border: 1px solid #d1d5db; border-radius: 4px; padding: 4px 8px; width: 100%;" onchange="updateCategory(' + index + ', \'min\', this.value)"></td>' +
+          '<td><input type="text" value="' + category.more + '" style="border: 1px solid #d1d5db; border-radius: 4px; padding: 4px 8px; width: 100%;" onchange="updateCategory(' + index + ', \'more\', this.value)"></td>' +
+          '<td><input type="text" value="' + category.max + '" style="border: 1px solid #d1d5db; border-radius: 4px; padding: 4px 8px; width: 100%;" onchange="updateCategory(' + index + ', \'max\', this.value)"></td>' +
+          '<td><button class="circle-btn" style="background: #ef4444; color: white; width: auto; height: auto; padding: 4px 8px;" onclick="deleteCategory(' + index + ')">삭제</button></td>' +
+          '</tr>';
+      });
+      
+      html += '</tbody></table></div>' +
+        '<button onclick="addCategory()" style="width: 100%; padding: 12px; margin-top: 16px; background: #3b82f6; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">+ 루틴 추가</button>' +
+        '</div>';
+      
+      box.innerHTML = html;
+    }
+
+    function updateCategory(index, field, value) {
+      state.categories[index][field] = sanitizeInput(value);
+      saveData();
+    }
+
+    function deleteCategory(index) {
+      if (confirm('이 루틴을 삭제하시겠습니까?')) {
+        state.categories.splice(index, 1);
+        saveData();
+        renderRoutineEditor();
+      }
+    }
+
+    function addCategory() {
+      const newCategory = {
+        title: '새 루틴',
+        min: '간단히 하기',
+        more: '보통으로 하기',
+        max: '완전히 하기'
+      };
+      state.categories.push(newCategory);
+      saveData();
+      renderRoutineEditor();
+    }
+
+    function renderSettings() {
+      const box = document.getElementById("view");
+      
+      let html = '<div class="card">' +
+        '<h3>⚙️ 설정</h3>' +
+        '<div style="margin: 16px 0; padding: 12px; background: #f1f5f9; border-radius: 8px; font-size: 14px; color: #64748b;">' +
+        '앱 버전: ' + APP_VERSION + '<br>' +
+        '마지막 업데이트: ' + new Date().toLocaleString('ko-KR') +
+        '</div>' +
+        '<div class="data-controls">' +
+        '<button onclick="exportData()" style="background: #10b981;">데이터 내보내기</button>' +
+        '<button onclick="exportCSV()" style="background: #06b6d4;">CSV 내보내기</button>' +
+        '</div>' +
+        '<button onclick="importData()" style="width: 100%; padding: 12px; margin: 8px 0; background: #3b82f6; color: white; border: none; border-radius: 8px; cursor: pointer;">데이터 가져오기</button>' +
+        '<button onclick="resetData()" style="width: 100%; padding: 12px; margin: 8px 0; background: #ef4444; color: white; border: none; border-radius: 8px; cursor: pointer;">데이터 초기화</button>' +
+        '</div>';
+      
+      box.innerHTML = html;
+    }
+
+    function exportData() {
+      try {
+        const dataStr = JSON.stringify(state, null, 2);
+        const dataBlob = new Blob([dataStr], {type: 'application/json'});
+        const url = URL.createObjectURL(dataBlob);
+        
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'majubom_backup_' + todayKey() + '.json';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        
+        alert('데이터 내보내기 완료!');
+      } catch (error) {
+        console.error('Export error:', error);
+        alert('데이터 내보내기 중 오류가 발생했습니다.');
+      }
+    }
+
+    function exportCSV() {
+      try {
+        const csvData = generateCSVData();
+        const csvContent = "data:text/csv;charset=utf-8," + encodeURIComponent(csvData);
+        
+        const link = document.createElement('a');
+        link.href = csvContent;
+        link.download = 'majubom_data_' + todayKey() + '.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        alert('CSV 내보내기 완료!');
+      } catch (error) {
+        console.error('CSV export error:', error);
+        alert('CSV 내보내기 중 오류가 발생했습니다.');
+      }
+    }
+
+    function generateCSVData() {
+      let csv = '날짜,완료율';
+      
+      // 루틴 카테고리 헤더 추가
+      state.categories.forEach(category => {
+        csv += ',' + category.title;
+      });
+      
+      // 추가 데이터 컬럼
+      csv += ',일간회고,일기,감사일기,질문답변\n';
+      
+      // 모든 날짜의 데이터 수집
+      const allDates = new Set();
+      Object.keys(state.days).forEach(date => allDates.add(date));
+      Object.keys(state.diaries).forEach(date => allDates.add(date));
+      Object.keys(state.gratitudeDiaries).forEach(date => allDates.add(date));
+      Object.keys(state.questions).forEach(date => allDates.add(date));
+      
+      // 날짜순 정렬
+      const sortedDates = Array.from(allDates).sort();
+      
+      sortedDates.forEach(date => {
+        const completionRate = getCompletionRate(date);
+        let row = date + ',' + completionRate + '%';
+        
+        // 각 카테고리의 상태 추가
+        state.categories.forEach(category => {
+          const status = state.days[date]?.[category.title] || 'SKIP';
+          row += ',' + status;
+        });
+        
+        // 추가 데이터
+        const dailyMemo = (state.days[date]?.memo || '').replace(/,/g, ';').replace(/\n/g, ' ');
+        const diary = (state.diaries[date] || '').replace(/,/g, ';').replace(/\n/g, ' ');
+        const gratitude = (state.gratitudeDiaries[date] || '').replace(/,/g, ';').replace(/\n/g, ' ');
+        const question = (state.questions[date] || '').replace(/,/g, ';').replace(/\n/g, ' ');
+        
+        row += ',"' + dailyMemo + '","' + diary + '","' + gratitude + '","' + question + '"';
+        
+        csv += row + '\n';
+      });
+      
+      return csv;
+    }
+
+    function importData() {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json';
+      input.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            try {
+              const importedData = JSON.parse(e.target.result);
+              
+              if (confirm('기존 데이터를 덮어쓰시겠습니까? 이 작업은 되돌릴 수 없습니다.')) {
+                state = importedData;
+                saveData();
+                alert('데이터 가져오기 완료!');
+                setView('day');
+              }
+            } catch (error) {
+              console.error('Import error:', error);
+              alert('잘못된 파일 형식입니다.');
+            }
+          };
+          reader.readAsText(file);
+        }
+      });
+      input.click();
+    }
+
+    function resetData() {
+      if (confirm('모든 데이터를 초기화하시겠습니까? 이 작업은 되돌릴 수 없습니다.')) {
+        if (confirm('정말로 확실하신가요? 모든 기록이 삭제됩니다.')) {
+          localStorage.removeItem(STORAGE_KEY);
+          location.reload();
+        }
+      }
+    }
+
+    // 초기화 함수
+    function init() {
+      loadData();
+      setView('day');
+    }
+
+    // 페이지 로드 시 초기화
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
